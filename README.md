@@ -65,6 +65,8 @@ http://localhost:3000/api/health
 
 Swagger UI: http://localhost:3000/api-docs
 
+Postman collection: import docs/clinic-queue-api.postman_collection.json into Postman.
+
 Set ENABLE_REMINDERS=true in .env to start the appointment reminder job.
 It is off by default.
 

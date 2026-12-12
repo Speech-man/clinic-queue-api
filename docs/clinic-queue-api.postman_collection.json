@@ -1,0 +1,335 @@
+{
+  "auth": {
+    "bearer": [
+      {
+        "key": "token",
+        "type": "string",
+        "value": "{{token}}"
+      }
+    ],
+    "type": "bearer"
+  },
+  "info": {
+    "description": "Backend-only capstone API. Fictional data only. Set baseUrl to http://localhost:3000. After login, the Login request saves the JWT to the collection variable token.",
+    "name": "Healthcare Appointment and Queue Management API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/health"
+          }
+        }
+      ],
+      "name": "System"
+    },
+    {
+      "item": [
+        {
+          "name": "Register patient",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Chidi Eze\",\n  \"email\": \"chidi.eze@clinic.demo\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.token) pm.collectionVariables.set('token', json.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "name": "Login",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"chidi.eze@clinic.demo\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Get current user",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        }
+      ],
+      "name": "Auth"
+    },
+    {
+      "item": [
+        {
+          "name": "List services",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/services?page=1&limit=20"
+          }
+        },
+        {
+          "name": "Create service (staff)",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"General Consultation\",\n  \"description\": \"General consultation with a clinic provider.\",\n  \"durationMinutes\": 30\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": "{{baseUrl}}/api/services"
+          }
+        },
+        {
+          "name": "Update service (staff)",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"durationMinutes\": 45\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/services/{{serviceId}}"
+          }
+        }
+      ],
+      "name": "Services"
+    },
+    {
+      "item": [
+        {
+          "name": "List slots",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/availability?status=available"
+          }
+        },
+        {
+          "name": "Create slot (staff)",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"providerId\": 1,\n  \"serviceId\": 1,\n  \"startAt\": \"2026-12-20T09:00:00.000Z\",\n  \"endAt\": \"2026-12-20T09:30:00.000Z\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": "{{baseUrl}}/api/availability"
+          }
+        },
+        {
+          "name": "Update slot (staff)",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"cancelled\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/availability/{{slotId}}"
+          }
+        }
+      ],
+      "name": "Availability"
+    },
+    {
+      "item": [
+        {
+          "name": "Book appointment",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"providerId\": 1,\n  \"serviceId\": 1,\n  \"availabilitySlotId\": 1,\n  \"reasonNote\": \"Routine check-up\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": "{{baseUrl}}/api/appointments"
+          }
+        },
+        {
+          "name": "List appointments",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/appointments?page=1&limit=20"
+          }
+        },
+        {
+          "name": "Get appointment",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/appointments/{{appointmentId}}"
+          }
+        },
+        {
+          "name": "Cancel appointment",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/appointments/{{appointmentId}}/cancel"
+          }
+        },
+        {
+          "name": "Update appointment status (staff)",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"completed\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/appointments/{{appointmentId}}/status"
+          }
+        }
+      ],
+      "name": "Appointments"
+    },
+    {
+      "item": [
+        {
+          "name": "List queue",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/queue"
+          }
+        },
+        {
+          "name": "Add to queue (staff)",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"appointmentId\": 1\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": "{{baseUrl}}/api/queue"
+          }
+        },
+        {
+          "name": "Update queue status (staff)",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"called\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/queue/{{queueId}}/status"
+          }
+        }
+      ],
+      "name": "Queue"
+    },
+    {
+      "item": [
+        {
+          "name": "Ask assistant",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"What time does the clinic open?\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": "{{baseUrl}}/api/assistant/ask"
+          }
+        }
+      ],
+      "name": "Assistant"
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "appointmentId",
+      "value": "1"
+    },
+    {
+      "key": "queueId",
+      "value": "1"
+    },
+    {
+      "key": "serviceId",
+      "value": "1"
+    },
+    {
+      "key": "slotId",
+      "value": "1"
+    }
+  ]
+}
