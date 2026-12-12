@@ -1,3 +1,4 @@
+'use strict';
 
 require('dotenv').config();
 
@@ -6,11 +7,11 @@ const { User, sequelize } = require('../src/models');
 
 const createAdmin = async () => {
   try {
-    const fullName = process.env.ADMIN_NAME;
+    const name = process.env.ADMIN_NAME;
     const email = process.env.ADMIN_EMAIL;
     const password = process.env.ADMIN_PASSWORD;
 
-    if (!fullName || !email || !password) {
+    if (!name || !email || !password) {
       throw new Error(
         'Set ADMIN_NAME, ADMIN_EMAIL and ADMIN_PASSWORD before running this script.'
       );
@@ -32,12 +33,12 @@ const createAdmin = async () => {
       throw new Error('An account with this email already exists.');
     }
 
-    const hashedPassword = await bcrypt.hash(password, 12);
+    const passwordHash = await bcrypt.hash(password, 12);
 
     const admin = await User.create({
-      fullName,
+      name,
       email: normalizedEmail,
-      password: hashedPassword,
+      passwordHash,
       role: 'admin',
       isActive: true,
     });
