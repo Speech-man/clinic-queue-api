@@ -1,5 +1,26 @@
+
+# Dependencies
 node_modules/
+
+# Environment variables and secrets
 .env
+.env.*
+!.env.example
+
+# Logs
 *.log
+npm-debug.log*
+
+# Testing
 coverage/
+
+# Operating system
 .DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+
+# Local administrator utilities
+checkAdmin.js
+resetAdminPassword.js
