@@ -1,0 +1,345 @@
+openapi: 3.0.3
+info:
+  title: Healthcare Appointment and Queue Management API
+  description: |
+    Backend-only API for a small clinic: patient accounts, clinic services,
+    provider availability, appointment bookings, daily waiting queues,
+    transactional email notifications and a Groq-powered administrative
+    information assistant. Fictional data only. The assistant never
+    diagnoses, recommends medication or gives treatment advice.
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000
+    description: Local development
+tags:
+  - name: Auth
+  - name: Services
+  - name: Availability
+  - name: Appointments
+  - name: Queue
+  - name: Assistant
+  - name: System
+paths:
+  /api/health:
+    get:
+      tags: [System]
+      summary: Health check
+      responses:
+        '200':
+          description: Service is up
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+  /api/auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a patient account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name: { type: string, example: Chidi Eze }
+                email: { type: string, format: email, example: chidi.eze@clinic.demo }
+                password: { type: string, minLength: 8, example: Password123! }
+      responses:
+        '201': { description: Registered, returns user and JWT }
+        '400': { description: Validation error }
+        '409': { description: Email already registered }
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Log in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200': { description: Logged in, returns user and JWT }
+        '401': { description: Invalid email or password }
+  /api/auth/me:
+    get:
+      tags: [Auth]
+      summary: Current user details
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Current user }
+        '401': { description: Missing or invalid token }
+  /api/services:
+    get:
+      tags: [Services]
+      summary: List clinic services
+      parameters:
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, default: 20 } }
+        - { name: isActive, in: query, schema: { type: boolean } }
+      responses:
+        '200': { description: Paginated list of services }
+    post:
+      tags: [Services]
+      summary: Create a service (staff/admin)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, example: General Consultation }
+                description: { type: string }
+                durationMinutes: { type: integer, example: 30 }
+                isActive: { type: boolean, default: true }
+      responses:
+        '201': { description: Service created }
+        '401': { description: Not authenticated }
+        '403': { description: Staff only }
+  /api/services/{id}:
+    patch:
+      tags: [Services]
+      summary: Update a service (staff/admin)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                description: { type: string }
+                durationMinutes: { type: integer }
+                isActive: { type: boolean }
+      responses:
+        '200': { description: Service updated }
+        '404': { description: Service not found }
+  /api/availability:
+    get:
+      tags: [Availability]
+      summary: List availability slots
+      parameters:
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, default: 20 } }
+        - { name: providerId, in: query, schema: { type: integer } }
+        - { name: serviceId, in: query, schema: { type: integer } }
+        - { name: status, in: query, schema: { type: string, enum: [available, booked, cancelled] } }
+        - { name: date, in: query, schema: { type: string, format: date, example: '2026-12-11' } }
+      responses:
+        '200': { description: Paginated list of slots }
+    post:
+      tags: [Availability]
+      summary: Create an availability slot (staff/admin)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [providerId, startAt, endAt]
+              properties:
+                providerId: { type: integer }
+                serviceId: { type: integer, nullable: true }
+                startAt: { type: string, format: date-time }
+                endAt: { type: string, format: date-time }
+      responses:
+        '201': { description: Slot created }
+        '400': { description: Validation error }
+  /api/availability/{id}:
+    patch:
+      tags: [Availability]
+      summary: Update an availability slot (staff/admin)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                serviceId: { type: integer }
+                startAt: { type: string, format: date-time }
+                endAt: { type: string, format: date-time }
+                status: { type: string, enum: [available, booked, cancelled] }
+      responses:
+        '200': { description: Slot updated }
+        '404': { description: Slot not found }
+  /api/appointments:
+    post:
+      tags: [Appointments]
+      summary: Book an appointment (patient)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [providerId, serviceId, availabilitySlotId]
+              properties:
+                providerId: { type: integer }
+                serviceId: { type: integer }
+                availabilitySlotId: { type: integer }
+                reasonNote: { type: string, maxLength: 500 }
+      responses:
+        '201': { description: Appointment booked; confirmation email is sent after the booking is saved }
+        '404': { description: Slot, provider or service not found }
+        '409': { description: Slot is no longer available }
+    get:
+      tags: [Appointments]
+      summary: List appointments (patients see only their own; staff see all)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, default: 20 } }
+        - { name: status, in: query, schema: { type: string, enum: [booked, cancelled, completed] } }
+        - { name: patientId, in: query, schema: { type: integer, description: Staff only } }
+      responses:
+        '200': { description: Paginated list of appointments }
+  /api/appointments/{id}:
+    get:
+      tags: [Appointments]
+      summary: Get one appointment (owner or staff)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Appointment }
+        '403': { description: Not your appointment }
+        '404': { description: Appointment not found }
+  /api/appointments/{id}/cancel:
+    patch:
+      tags: [Appointments]
+      summary: Cancel an appointment (owner or staff); frees the slot and sends a cancellation email
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Appointment cancelled }
+        '409': { description: Already cancelled or completed }
+  /api/appointments/{id}/status:
+    patch:
+      tags: [Appointments]
+      summary: Update appointment status (staff/admin)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [booked, cancelled, completed] }
+      responses:
+        '200': { description: Appointment updated }
+        '403': { description: Staff only }
+  /api/queue:
+    get:
+      tags: [Queue]
+      summary: List the daily queue
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, default: 20 } }
+        - { name: date, in: query, schema: { type: string, format: date } }
+        - { name: status, in: query, schema: { type: string, enum: [waiting, called, in_service, completed, skipped, cancelled] } }
+      responses:
+        '200': { description: Paginated queue, ordered by queue number }
+    post:
+      tags: [Queue]
+      summary: Add a booked appointment to the queue (staff/admin)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [appointmentId]
+              properties:
+                appointmentId: { type: integer }
+                queueDate: { type: string, format: date, description: Defaults to the appointment's slot date }
+      responses:
+        '201': { description: Queue entry created with the next queue number for that day }
+        '409': { description: Appointment already has a queue entry }
+  /api/queue/{id}/status:
+    patch:
+      tags: [Queue]
+      summary: Update a queue entry status (staff/admin)
+      description: |
+        Allowed transitions: waiting -> called / skipped / cancelled;
+        called -> in_service / skipped / cancelled;
+        in_service -> completed / cancelled. Completed, skipped and
+        cancelled are final.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [waiting, called, in_service, completed, skipped, cancelled] }
+      responses:
+        '200': { description: Queue entry updated }
+        '400': { description: Invalid status transition }
+  /api/assistant/ask:
+    post:
+      tags: [Assistant]
+      summary: Ask the administrative assistant (Groq-backed)
+      description: |
+        Answers only administrative questions (services, opening hours,
+        location, appointment rules) using approved clinic information.
+        Medical questions get a safe fallback directing the person to a
+        qualified healthcare professional. No patient data is sent to Groq.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question]
+              properties:
+                question: { type: string, maxLength: 500, example: 'What time does the clinic open?' }
+      responses:
+        '200':
+          description: Answer (source is "groq" or "fallback")
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  answer: { type: string }
+                  source: { type: string, enum: [groq, fallback] }
+        '400': { description: Validation error }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
