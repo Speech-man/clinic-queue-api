@@ -1,7 +1,7 @@
 {
   "name": "clinic-queue-api",
   "version": "1.0.0",
-  "description": "",
+  "description": "Healthcare Appointment and Queue Management API - backend REST API with PostgreSQL, Sequelize, Resend email notifications and a Groq administrative assistant",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
@@ -12,7 +12,7 @@
     "db:seed": "sequelize-cli db:seed:all"
   },
   "keywords": [],
-  "author": "",
+  "author": "Babarinde Elijah Temitope and David Ikechukwu",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
